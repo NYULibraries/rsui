@@ -17,7 +17,14 @@ class ExternalApiClient
         $this->endpoint = rtrim((string) config('services.rs.v1.endpoint'), '/');
     }
 
-    public function request(string $method, string $path, array $options = []): ?Response
+    /**
+     * Send an authenticated request to the external API.
+     *
+     * Returns null on session, transport, or (when $throwOnHttpError is true) HTTP
+     * errors. Pass $throwOnHttpError = false to receive 4xx/5xx responses so callers
+     * can surface upstream validation messages.
+     */
+    public function request(string $method, string $path, array $options = [], bool $throwOnHttpError = true): ?Response
     {
         try {
             $this->validateSession();
@@ -38,7 +45,10 @@ class ExternalApiClient
                 ->timeout(10)
                 ->send($method, $path, $options);
 
-            $response->throw();
+            if ($throwOnHttpError) {
+                $response->throw();
+            }
+
             $this->refreshSessionCookie($response);
 
             return $response;

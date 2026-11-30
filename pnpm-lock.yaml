@@ -30,6 +30,9 @@ importers:
       '@headlessui/react':
         specifier: ^2.2.0
         version: 2.2.4(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@inertiajs/core':
+        specifier: 3.6.1
+        version: 3.6.1
       '@inertiajs/react':
         specifier: ^3.3.1
         version: 3.6.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -2754,7 +2757,7 @@ snapshots:
   '@jridgewell/trace-mapping@0.3.31':
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
-      '@jridgewell/sourcemap-codec': 1.5.0
+      '@jridgewell/sourcemap-codec': 1.5.5
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:

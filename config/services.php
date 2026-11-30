@@ -22,7 +22,9 @@ return [
         // ],
         'v1' => [
             'endpoint' => env('RS_V1_ENDPOINT'),
-        ]
+            // Must match RSBE's AUTHN_PASSWORD_MIN_LENGTH.
+            'password_min_length' => (int) env('RS_PASSWORD_MIN_LENGTH', 15),
+        ],
     ],
 
 ];

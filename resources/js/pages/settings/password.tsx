@@ -1,4 +1,3 @@
-import { ErrorModal } from '@/components/error-modal';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { SuccessModal } from '@/components/success-modal';
@@ -7,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler, useEffect, useState } from 'react';
@@ -24,22 +24,32 @@ type PasswordForm = {
     password_confirmation: string;
 };
 
-export default function Password() {
+interface PasswordProps {
+    passwordMinLength: number;
+}
+
+export default function Password({ passwordMinLength }: PasswordProps) {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
 
-    const { data, setData, patch, errors, processing } = useForm<PasswordForm>({
+    const { data, setData, patch, errors, processing, setError, clearErrors } = useForm<PasswordForm>({
         current_password: '',
         password: '',
         password_confirmation: '',
     });
 
     const [passwordMismatchError, setPasswordMismatchError] = useState<string | null>(null);
+    const [passwordTouched, setPasswordTouched] = useState(false);
+
+    const passwordLength = data.password.length;
+    const meetsMinLength = passwordLength >= passwordMinLength;
+    const passwordsMatch = data.password === data.password_confirmation;
+    const lengthError = `The password must be at least ${passwordMinLength} characters.`;
+    const showLengthError = passwordTouched && passwordLength > 0 && !meetsMinLength;
+    const canSubmit = data.current_password !== '' && meetsMinLength && data.password_confirmation !== '' && passwordsMatch;
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
-    const [showErrorModal, setShowErrorModal] = useState(false);
 
     useEffect(() => {
         if (successMessage) {
@@ -48,14 +58,6 @@ export default function Password() {
             return () => clearTimeout(timer);
         }
     }, [successMessage]);
-
-    useEffect(() => {
-        if (errorMessage) {
-            setShowErrorModal(true);
-            const timer = setTimeout(() => setShowErrorModal(false), 4000);
-            return () => clearTimeout(timer);
-        }
-    }, [errorMessage]);
 
     const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setData('password', e.target.value);
@@ -83,6 +85,14 @@ export default function Password() {
             return;
         }
 
+        if (!meetsMinLength) {
+            setPasswordTouched(true);
+            setError('password', lengthError);
+            return;
+        }
+
+        clearErrors();
+
         patch(route('password.update'), {
             preserveScroll: true,
             onSuccess: (page) => {
@@ -95,10 +105,10 @@ export default function Password() {
                 setData('current_password', '');
                 setData('password', '');
                 setData('password_confirmation', '');
+                setPasswordTouched(false);
             },
             onError: () => {
                 setSuccessMessage(null);
-                setErrorMessage('There was an error updating the password.');
             },
         });
     };
@@ -147,9 +157,13 @@ export default function Password() {
                                     className="mt-1 block w-full"
                                     value={data.password}
                                     onChange={handlePasswordChange}
+                                    onBlur={() => setPasswordTouched(true)}
                                     required
                                     autoComplete="new-password"
                                     placeholder="New password"
+                                    minLength={passwordMinLength}
+                                    aria-describedby="password_hint"
+                                    aria-invalid={showLengthError || !!errors.password}
                                 />
                                 <Button
                                     type="button"
@@ -161,7 +175,14 @@ export default function Password() {
                                     {showPassword ? 'Hide' : 'Show'}
                                 </Button>
                             </div>
-                            <InputError className="mt-2" message={errors.password} />
+                            <p
+                                id="password_hint"
+                                aria-live="polite"
+                                className={cn('text-sm', meetsMinLength ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground')}
+                            >
+                                Must be at least {passwordMinLength} characters ({passwordLength}/{passwordMinLength}).
+                            </p>
+                            <InputError className="mt-2" message={errors.password || (showLengthError ? lengthError : undefined)} />
                         </div>
 
                         <div className="grid gap-2">
@@ -190,15 +211,16 @@ export default function Password() {
                             <InputError className="mt-2" message={errors.password_confirmation || passwordMismatchError || undefined} />
                         </div>
 
+                        <InputError message={(errors as Record<string, string | undefined>).password_update} />
+
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save</Button>
+                            <Button disabled={processing || !canSubmit}>Save</Button>
                         </div>
                     </form>
                 </div>
             </SettingsLayout>
 
             <SuccessModal open={showSuccessModal} onClose={() => setShowSuccessModal(false)} message={successMessage || ''} />
-            <ErrorModal open={showErrorModal} onClose={() => setShowErrorModal(false)} message={errorMessage || ''} />
         </AppLayout>
     );
 }

@@ -69,6 +69,7 @@ Copy `.env.example` to `.env` (done automatically by `composer create-project`, 
 | Variable | Purpose |
 | --- | --- |
 | `RS_V1_ENDPOINT` | Base URL of the external RS API (RSBE), e.g. `https://rsbe.example.edu/api/v0/`. Resolved via `config('services.rs.v1.endpoint')`. All external requests in `app/Services/` are built against this. |
+| `RS_PASSWORD_MIN_LENGTH` | Minimum new-password length enforced on the password settings page (default `15`). Must match RSBE's `AUTHN_PASSWORD_MIN_LENGTH`. |
 | `APP_URL` | Base URL RS UI is served from; used for absolute links and asset generation. |
 | `APP_ENV` | `local`/`production`/etc. Set to `e2e` only when running the E2E suite (`scripts/e2e.sh` handles this) — it loads `.env.e2e` instead of `.env` and must not be used outside that workflow. |
 | `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_DOMAIN` | Standard Laravel session config. Note `external_auth_expires` (see below) independently bounds how long a user stays logged in, regardless of `SESSION_LIFETIME`. |

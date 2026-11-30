@@ -53,9 +53,7 @@ Route::middleware(['auth', 'check.external.expiration'])->group(function () {
 
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('settings/password', function () {
-        return Inertia::render('settings/password');
-    })->name('settings.password');
+    Route::get('settings/password', [PasswordController::class, 'edit'])->name('settings.password');
 
     Route::patch('settings/password', [PasswordController::class, 'update'])->name('password.update');
 

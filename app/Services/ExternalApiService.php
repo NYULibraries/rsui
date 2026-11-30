@@ -290,27 +290,42 @@ class ExternalApiService
     }
 
     /**
-     * Update a user's password on the external API.
+     * Update the authenticated user's password on the external API.
      *
-     * @param  array  $passwordData  The password data.
-     * @return array|null The API response data, or null on failure.
+     * RSBE answers validation failures (wrong current password, too short, mismatch)
+     * with HTTP 400 and `{"message": string, "error": string[]}`; those messages are
+     * returned so the UI can show the real reason instead of a generic one.
+     *
+     * @param  array{current_password: string, password: string, password_confirmation: string}  $passwordData
+     * @return array{successful: bool, status: int|null, errors: list<string>}
      */
-    public function updateUserPassword(array $passwordData): ?array
+    public function updateUserPassword(array $passwordData): array
     {
-        try {
+        $response = $this->client->request('PATCH', 'users', [
+            'json' => $passwordData,
+        ], throwOnHttpError: false);
 
-            $response = $this->client->request('PATCH', 'users', [
-                'json' => $passwordData,
-            ]);
-
-            return $response?->json();
-        } catch (Exception $e) {
-            Log::error('External API error while updating user password.', [
-                'exception' => $e->getMessage(),
-            ]);
-
-            return null;
+        if (! $response) {
+            return ['successful' => false, 'status' => null, 'errors' => []];
         }
+
+        if ($response->successful()) {
+            return ['successful' => true, 'status' => $response->status(), 'errors' => []];
+        }
+
+        $body = $response->json();
+        $errors = is_array($body) ? ($body['error'] ?? $body['message'] ?? []) : [];
+
+        Log::warning('External API rejected password update.', [
+            'status' => $response->status(),
+            'errors' => $errors,
+        ]);
+
+        return [
+            'successful' => false,
+            'status' => $response->status(),
+            'errors' => array_values(array_filter((array) $errors, 'is_string')),
+        ];
     }
 
     /**

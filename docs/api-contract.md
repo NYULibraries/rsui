@@ -118,8 +118,14 @@ See `SearchResult` in `resources/js/types/index.d.ts` for the per-document field
 ### `PATCH {endpoint}users`
 
 Used by `ExternalApiService::updateUserName()` (`{ "username": string }` body) and
-`updateUserPassword()` (password-change fields, forwarded as-is from
-`Settings/PasswordController`).
+`updateUserPassword()` (`{ "current_password", "password", "password_confirmation" }`,
+forwarded from `Settings/PasswordController`).
+
+RSBE rejects invalid password changes with `400 {"message": "validation failed", "error": string[]}`
+(e.g. `current password validation error: …`, `password must be at least N characters long`,
+`passwords do not match`). RSUI maps these messages onto the matching form field. RSUI also
+enforces the minimum length locally via `RS_PASSWORD_MIN_LENGTH`, which must match RSBE's
+`AUTHN_PASSWORD_MIN_LENGTH`.
 
 ## Downloads
 
