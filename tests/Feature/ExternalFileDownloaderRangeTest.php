@@ -21,6 +21,7 @@ beforeEach(function () {
 
     file_put_contents($this->fixturesDir.'/router.php', <<<'PHP'
         <?php
+        file_put_contents(__DIR__.'/last_request_uri', $_SERVER['REQUEST_URI']);
         $file = __DIR__.'/sample.bin';
         $content = file_get_contents($file);
         $len = strlen($content);
@@ -81,6 +82,7 @@ afterEach(function () {
     if (isset($this->fixturesDir) && is_dir($this->fixturesDir)) {
         @unlink($this->fixturesDir.'/sample.bin');
         @unlink($this->fixturesDir.'/router.php');
+        @unlink($this->fixturesDir.'/last_request_uri');
         @rmdir($this->fixturesDir);
     }
 });
@@ -105,6 +107,18 @@ test('a Range request returns only the requested byte slice', function () {
     $body = captureStreamedBody($response);
 
     expect($body)->toBe(substr($this->fileContents, 5, 5));
+});
+
+test('file names with spaces are percent-encoded in the upstream request', function () {
+    $response = (new ExternalApiService)->downloadFile('data/20120217_OH002/010.OH002 Metadata.20120215.xlsx', null);
+
+    $body = captureStreamedBody($response);
+
+    expect($body)->toBe($this->fileContents)
+        ->and(file_get_contents($this->fixturesDir.'/last_request_uri'))
+        ->toBe('/data/20120217_OH002/010.OH002%20Metadata.20120215.xlsx?download=true')
+        ->and($response->headers->get('Content-Disposition'))
+        ->toContain('filename="010.OH002 Metadata.20120215.xlsx"');
 });
 
 test('no Range header returns the full file body', function () {

@@ -5,6 +5,8 @@ namespace App\Services;
 use Exception;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -35,7 +37,7 @@ class ExternalFileDownloader
                 Log::info("External request Url: {$externalRequestUrl}", ['range_requested' => $range]);
             }
 
-            $filename = basename(parse_url($path, PHP_URL_PATH)) ?: 'downloaded_file';
+            $filename = rawurldecode(basename(parse_url($path, PHP_URL_PATH) ?: '')) ?: 'downloaded_file';
             $requestHeaders = [
                 'Accept-Encoding: gzip, deflate, br',
                 'Connection: keep-alive',
@@ -247,7 +249,11 @@ class ExternalFileDownloader
                 curl_close($handle);
             }, 200, [
                 'Content-Type' => 'application/octet-stream',
-                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+                'Content-Disposition' => HeaderUtils::makeDisposition(
+                    HeaderUtils::DISPOSITION_ATTACHMENT,
+                    $filename,
+                    Str::ascii(str_replace(['/', '\\', '%'], '_', $filename)) ?: 'downloaded_file',
+                ),
                 // Range responses are safe to cache privately (per-user, per-session) so
                 // repeated seeks/replays don't have to re-hit the origin every time.
                 'Cache-Control' => 'private, max-age=3600',
@@ -267,6 +273,15 @@ class ExternalFileDownloader
             return $path;
         }
 
-        return $this->client->endpoint().'/'.ltrim($path, '/');
+        return $this->client->endpoint().'/'.$this->encodePath(ltrim($path, '/'));
+    }
+
+    /**
+     * Re-encode each path segment, since the router hands us an already-decoded
+     * path and curl rejects URLs containing raw spaces or other unsafe characters.
+     */
+    private function encodePath(string $path): string
+    {
+        return implode('/', array_map('rawurlencode', explode('/', $path)));
     }
 }
